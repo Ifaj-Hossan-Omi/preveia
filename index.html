@@ -1,0 +1,1108 @@
+<html lang="en" class="scroll-smooth antialiased">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preveia | Architect the Future</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        /* Beam Animation */
+        @keyframes beam-rotate {
+            0% {
+                transform: translate(-50%, -50%) rotate(0deg);
+            }
+
+            100% {
+                transform: translate(-50%, -50%) rotate(240deg);
+            }
+        }
+
+        .animate-beam-spin {
+            animation: beam-rotate 20s linear infinite;
+        }
+
+        /* Right side light effect */
+        #right-light {
+            background: radial-gradient(600px circle at var(--x, 50%) var(--y, 50%),
+                    rgba(59, 130, 246, 0.15),
+                    transparent 40%);
+            mix-blend-mode: plus-lighter;
+        }
+
+        /* Cursor Blink */
+        .cursor-blink {
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .fade-enter {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Graph Draw Animation */
+        .draw-path {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            transition: stroke-dashoffset 2.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .draw-path.active {
+            stroke-dashoffset: 0;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body
+    class="bg-black text-neutral-400 selection:bg-blue-500/30 selection:text-blue-200 min-h-screen relative overflow-x-hidden">
+
+    <!-- Global Fixed Background -->
+    <div class="fixed inset-0 z-0 flex w-full h-full">
+        <!-- Left Side: Interactive Dot Matrix -->
+        <div id="left-container" class="relative w-1/2 h-full border-r border-white/5 overflow-hidden">
+            <canvas id="dotsCanvas" class="absolute inset-0 w-full h-full z-0 opacity-60"></canvas>
+            <div
+                class="absolute inset-0 bg-gradient-to-r from-black via-transparent to-transparent opacity-80 pointer-events-none z-10">
+            </div>
+            <div
+                class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-90 pointer-events-none z-10">
+            </div>
+            <div
+                class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-600/10 blur-[120px] rounded-full mix-blend-screen pointer-events-none z-0">
+            </div>
+        </div>
+
+        <!-- Right Side: Cyber Beams -->
+        <div id="right-container" class="relative w-1/2 h-full overflow-hidden">
+            <div id="right-light"
+                class="absolute inset-0 z-20 pointer-events-none opacity-0 transition-opacity duration-300"
+                style=" --x: 50%; --y: 50%;"></div>
+            <div
+                class="absolute top-[60%] left-0 w-[200%] h-[200%] -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_0deg_at_50%_50%,#00000000_60%,rgba(59,130,246,0.1)_90%,rgba(59,130,246,0.25)_100%)] animate-beam-spin blur-2xl opacity-80 pointer-events-none">
+            </div>
+            <div class="absolute top-[60%] left-0 w-[200%] h-[200%] -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_180deg_at_50%_50%,#00000000_60%,rgba(99,102,241,0.1)_90%,rgba(99,102,241,0.2)_100%)] animate-beam-spin blur-3xl opacity-60 pointer-events-none"
+                style="animation-direction: reverse; animation-duration: 30s;"></div>
+            <div
+                class="absolute inset-0 bg-[linear-gradient(45deg,rgba(255,255,255,0.03)_1px,transparent_1px)] [background-size:60px_60px] pointer-events-none">
+            </div>
+            <div
+                class="absolute inset-0 bg-gradient-to-l from-black via-transparent to-transparent opacity-50 pointer-events-none">
+            </div>
+        </div>
+
+        <!-- Global Overlay -->
+        <div class="absolute inset-0 bg-black/40 pointer-events-none z-30"></div>
+    </div>
+
+    <!-- Navbar -->
+    <nav
+        class="fixed top-0 w-full z-50 border-b border-white/5 bg-black/50 backdrop-blur-xl transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-10">
+                <a href="#" class="text-white font-medium text-lg tracking-tight flex items-center gap-2">
+                    <img src="logo.png" alt="Preveia Logo" class="w-20 h-20 object-contain">
+
+                </a>
+                <div class="hidden md:flex items-center gap-8 text-sm font-medium text-neutral-400">
+                    <a href="#dashboard" class="hover:text-white transition-colors duration-200">Product</a>
+                    <a href="#features" class="hover:text-white transition-colors duration-200">Solutions</a>
+                    <a href="#pricing" class="hover:text-white transition-colors duration-200">Pricing</a>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <a href="#reach-us"
+                    class="text-xs font-medium text-black bg-white hover:bg-neutral-200 px-5 py-2.5 rounded-full transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(255,255,255,0.1)]">
+                    Reach Us <iconify-icon icon="solar:letter-linear" class="text-sm"></iconify-icon>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Content Wrapper -->
+    <div class="relative z-40">
+
+        <!-- Hero Section -->
+        <section class="md:pt-48 md:pb-40 overflow-hidden border-white/5 border-b pt-32 pb-20 relative">
+            <div class="z-10 text-center max-w-7xl mr-auto ml-auto pr-6 pl-6 relative">
+                <div
+                    class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/10 bg-white/5 text-neutral-300 text-xs font-medium mb-10 backdrop-blur-md transition-all hover:bg-white/10 cursor-default shadow-[0_0_15px_rgba(0,0,0,0.5)]">
+                    <span class="relative flex h-2 w-2 mr-1">
+                        <span
+                            class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                    </span>
+
+                    <iconify-icon icon="solar:arrow-right-linear" class="text-neutral-500 text-sm"></iconify-icon>
+                </div>
+
+                <h1
+                    class="md:text-8xl leading-[0.95] text-6xl font-semibold text-white tracking-tighter mb-8 drop-shadow-2xl">
+                    Architect the <span
+                        class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-500">Future</span><br>
+                    of Digital Infrastructure.
+                </h1>
+
+                <p
+                    class="text-lg md:text-2xl text-neutral-400 max-w-3xl mx-auto mb-12 leading-relaxed font-light tracking-tight drop-shadow-lg">
+                    We create secure, scalable software systems for organizations -<br class="hidden md:block">
+                    ERP, automation and integrations that power everyday operations.
+                </p>
+
+                <div class="flex flex-col md:flex-row items-center justify-center gap-6">
+                    <button
+                        class="group relative h-14 px-8 rounded-full bg-black text-white text-sm font-medium overflow-hidden border border-white/10 shadow-[0_0_20px_rgba(59,130,246,0.15)] hover:shadow-[0_0_30px_rgba(59,130,246,0.3)] hover:border-blue-500/50 transition-all duration-300">
+                        <span class="relative flex items-center gap-2">
+                            Start Deploying
+                            <iconify-icon icon="solar:arrow-right-linear"
+                                class="text-blue-500 text-lg group-hover:translate-x-0.5 transition-transform"></iconify-icon>
+                        </span>
+                    </button>
+                    <button
+                        class="h-14 px-8 rounded-full border border-white/10 bg-white/[0.05] text-white text-sm font-medium hover:bg-white/[0.08] transition-all flex items-center gap-2 backdrop-blur-md shadow-lg">
+                        <div class="w-5 h-5 rounded-full border border-white/30 flex items-center justify-center">
+                            <iconify-icon icon="solar:play-linear" class="text-white text-[10px] ml-0.5"></iconify-icon>
+                        </div>
+                        Watch Demo
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dashboard Preview Section -->
+        <section id="dashboard" class="py-24 px-4 relative z-20 border-b border-white/5 bg-black/30 backdrop-blur-sm">
+            <div class="max-w-6xl mx-auto">
+                <div
+                    class="rounded-xl border border-white/10 bg-[#050505] shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden backdrop-blur-sm relative group transform transition-all duration-700 hover:shadow-[0_0_80px_rgba(59,130,246,0.1)]">
+
+                    <!-- Top Window Bar -->
+                    <div
+                        class="h-10 border-b border-white/5 bg-[#0C0C0C] flex items-center px-4 justify-between select-none">
+                        <div class="flex gap-2">
+                            <div class="w-3 h-3 rounded-full bg-[#FF5F57]/20 border border-[#FF5F57]/50"></div>
+                            <div class="w-3 h-3 rounded-full bg-[#FEBC2E]/20 border border-[#FEBC2E]/50"></div>
+                            <div class="w-3 h-3 rounded-full bg-[#28C840]/20 border border-[#28C840]/50"></div>
+                        </div>
+                        <div
+                            class="hidden md:flex items-center gap-2 px-3 py-1 rounded bg-black border border-white/5 text-[10px] text-neutral-500 font-mono">
+                            <iconify-icon icon="lucide:shield-check" class="text-green-500"></iconify-icon>
+                            <span>Main Branch</span>
+                            <span class="text-neutral-700">|</span>
+                            <span class="text-neutral-300">preveia-dashboard.vercel.app</span>
+                        </div>
+                        <div class="w-10"></div>
+                    </div>
+
+                    <!-- Dashboard Body -->
+                    <div class="flex h-auto md:h-[520px] bg-[#080808]">
+                        <!-- Sidebar -->
+                        <div class="w-16 border-r border-white/5 flex flex-col items-center py-6 gap-6 bg-[#050505]">
+                            <button
+                                class="w-10 h-10 flex items-center justify-center rounded-lg bg-blue-500/10 text-blue-500 border border-blue-500/20 transition hover:bg-blue-500/20">
+                                <iconify-icon icon="solar:widget-linear" class="text-xl"></iconify-icon>
+                            </button>
+                            <button
+                                class="w-10 h-10 flex items-center justify-center rounded-lg text-neutral-500 hover:text-white hover:bg-white/5 transition">
+                                <iconify-icon icon="solar:chart-square-linear" class="text-xl"></iconify-icon>
+                            </button>
+                            <button
+                                class="w-10 h-10 flex items-center justify-center rounded-lg text-neutral-500 hover:text-white hover:bg-white/5 transition">
+                                <iconify-icon icon="solar:users-group-linear" class="text-xl"></iconify-icon>
+                            </button>
+                            <button
+                                class="w-10 h-10 flex items-center justify-center rounded-lg text-neutral-500 hover:text-white hover:bg-white/5 transition">
+                                <iconify-icon icon="solar:settings-linear" class="text-xl"></iconify-icon>
+                            </button>
+                        </div>
+
+                        <!-- Main Content -->
+                        <div class="flex-1 p-6 md:p-8 overflow-hidden flex flex-col relative">
+                            <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+                                <div>
+                                    <h2 class="text-xl font-semibold text-white tracking-tight">Analytics Overview</h2>
+                                    <p class="text-sm text-neutral-500 mt-1">Real-time data from 24 regions</p>
+                                </div>
+                                <div
+                                    class="flex bg-[#111] border border-white/5 rounded-lg p-1 gap-1 self-start md:self-auto">
+                                    <button
+                                        class="px-3 py-1 text-xs font-medium text-neutral-500 hover:text-white rounded transition">24h</button>
+                                    <button
+                                        class="px-3 py-1 text-xs font-medium text-black bg-white rounded shadow-sm">7d</button>
+                                    <button
+                                        class="px-3 py-1 text-xs font-medium text-neutral-500 hover:text-white rounded transition">30d</button>
+                                </div>
+                            </div>
+
+                            <!-- Stats Grid -->
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+                                <!-- Card 1: Requests -->
+                                <div
+                                    class="p-5 rounded-xl border border-white/5 bg-[#0C0C0C] flex flex-col justify-between group/card hover:border-white/10 transition duration-300">
+                                    <div class="flex justify-between items-start mb-4">
+                                        <span
+                                            class="text-[10px] font-semibold text-neutral-500 uppercase tracking-wider">Total
+                                            Requests</span>
+                                        <iconify-icon icon="solar:chart-linear"
+                                            class="text-blue-500 opacity-50"></iconify-icon>
+                                    </div>
+                                    <div id="stats-requests" class="text-2xl font-mono font-medium text-white mb-6">
+                                        4,291,002</div>
+                                    <div class="flex items-end gap-1.5 h-8 mt-auto">
+                                        <div
+                                            class="flex-1 bg-blue-900/20 rounded-sm h-[40%] group-hover/card:bg-blue-600/60 transition-all duration-300">
+                                        </div>
+                                        <div
+                                            class="flex-1 bg-blue-900/20 rounded-sm h-[60%] group-hover/card:bg-blue-600/60 transition-all duration-300 delay-75">
+                                        </div>
+                                        <div
+                                            class="flex-1 bg-blue-900/20 rounded-sm h-[30%] group-hover/card:bg-blue-600/60 transition-all duration-300 delay-100">
+                                        </div>
+                                        <div
+                                            class="flex-1 bg-blue-900/20 rounded-sm h-[70%] group-hover/card:bg-blue-600/60 transition-all duration-300 delay-150">
+                                        </div>
+                                        <div
+                                            class="flex-1 bg-blue-900/20 rounded-sm h-[50%] group-hover/card:bg-blue-600/60 transition-all duration-300 delay-200">
+                                        </div>
+                                        <div
+                                            class="flex-1 bg-blue-500 rounded-sm h-[85%] shadow-[0_0_15px_#3b82f6] animate-pulse">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Card 2: Latency -->
+                                <div
+                                    class="p-5 rounded-xl border border-white/5 bg-[#0C0C0C] flex flex-col group/card hover:border-white/10 transition duration-300">
+                                    <div class="flex justify-between items-start mb-4">
+                                        <span
+                                            class="text-[10px] font-semibold text-neutral-500 uppercase tracking-wider">Avg
+                                            Latency</span>
+                                        <iconify-icon icon="solar:bolt-linear"
+                                            class="text-yellow-500 opacity-80"></iconify-icon>
+                                    </div>
+                                    <div id="stats-latency" class="text-2xl font-mono font-medium text-white mb-2">24ms
+                                    </div>
+                                    <div class="flex items-center gap-1.5 text-xs text-green-400 mt-auto font-medium">
+                                        <iconify-icon icon="solar:arrow-right-down-linear"
+                                            class="text-sm"></iconify-icon>
+                                        <span>12% faster than last week</span>
+                                    </div>
+                                </div>
+
+                                <!-- Card 3: Success -->
+                                <div
+                                    class="p-5 rounded-xl border border-white/5 bg-[#0C0C0C] flex flex-col group/card hover:border-white/10 transition duration-300">
+                                    <div class="flex justify-between items-start mb-4">
+                                        <span
+                                            class="text-[10px] font-semibold text-neutral-500 uppercase tracking-wider">Success
+                                            Rate</span>
+                                        <iconify-icon icon="solar:check-circle-linear"
+                                            class="text-green-500 opacity-80"></iconify-icon>
+                                    </div>
+                                    <div id="stats-success" class="text-2xl font-mono font-medium text-white mb-6">
+                                        99.99%</div>
+                                    <div class="mt-auto w-full h-1 bg-white/5 rounded-full overflow-hidden">
+                                        <div class="h-full w-[99.99%] bg-green-500 shadow-[0_0_15px_#22c55e]"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Graph Area -->
+                            <div
+                                class="flex-1 rounded-xl border border-white/5 bg-[#0C0C0C] relative overflow-hidden flex items-end">
+                                <div
+                                    class="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:40px_40px]">
+                                </div>
+                                <svg class="w-full h-[180px] md:h-full z-10 overflow-visible" preserveAspectRatio="none"
+                                    viewBox="0 0 100 100">
+                                    <defs>
+                                        <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.2"></stop>
+                                            <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"></stop>
+                                        </linearGradient>
+                                    </defs>
+                                    <path id="dashboard-graph-fill"
+                                        d="M0,100 L0,80 C10,80 20,50 40,60 C60,70 70,30 110,40 V100 Z"
+                                        fill="url(#chartFill)"
+                                        class="transition-all duration-300 ease-linear opacity-40"></path>
+                                    <path id="dashboard-graph-line" d="M0,80 C10,80 20,50 40,60 C60,70 70,30 110,40"
+                                        fill="none" stroke="#3b82f6" stroke-width="0.5" stroke-linecap="round"
+                                        class="transition-all duration-300 ease-linear drop-shadow-[0_0_8px_rgba(59,130,246,0.8)]">
+                                    </path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Trusted By -->
+        <section class="py-12 border-b border-white/5 backdrop-blur-sm bg-black/30">
+            <div class="max-w-7xl mx-auto px-6">
+                <p class="text-center text-xs text-neutral-500 mb-8 font-medium tracking-widest uppercase">Trusted by
+                    forward-thinking teams</p>
+                <div
+                    class="flex flex-wrap justify-center gap-12 md:gap-24 opacity-40 grayscale hover:grayscale-0 transition-all duration-700">
+                    <div class="flex items-center gap-2 font-semibold text-white text-xl"><iconify-icon
+                            icon="solar:infinity-bold" class="text-2xl text-white"></iconify-icon> Vercel</div>
+                    <div class="flex items-center gap-2 font-semibold text-white text-xl"><iconify-icon
+                            icon="solar:wind-bold" class="text-2xl text-blue-400"></iconify-icon> Tailwind</div>
+                    <div class="flex items-center gap-2 font-semibold text-white text-xl"><iconify-icon
+                            icon="solar:box-bold" class="text-2xl text-white"></iconify-icon> Linear</div>
+                    <div class="flex items-center gap-2 font-semibold text-white text-xl"><iconify-icon
+                            icon="solar:pulse-bold" class="text-2xl text-red-400"></iconify-icon> Raycast</div>
+                    <div class="flex items-center gap-2 font-semibold text-white text-xl"><iconify-icon
+                            icon="logos:nodejs-icon" class="text-2xl text-green-400"></iconify-icon> Node</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bento Grid Features -->
+        <section id="features" class="py-32 relative">
+            <div
+                class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,0,0,0.8),transparent)] pointer-events-none">
+            </div>
+            <div class="max-w-7xl mx-auto px-6 relative z-10">
+                <div class="mb-20">
+                    <h2 class="text-3xl md:text-5xl font-semibold text-white tracking-tighter mb-6">Everything you need
+                        to ship.</h2>
+                    <p class="text-neutral-400 text-base md:text-lg font-light max-w-2xl">Preveia unifies your entire
+                        development lifecycle into a single, cohesive interface.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 auto-rows-[340px]">
+
+                    <!-- Feature 1: Real-time Insights (FIXED DOT INTERCEPTION) -->
+                    <div id="insights-card"
+                        class="md:col-span-2 group relative rounded-3xl border border-white/5 bg-[#050505] overflow-hidden hover:border-white/10 transition-colors duration-500 shadow-2xl">
+                        <!-- Background Glow Effect -->
+                        <div
+                            class="absolute inset-0 bg-gradient-to-tr from-blue-900/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                        </div>
+
+                        <div class="p-10 h-full flex flex-col justify-between relative z-10">
+                            <div>
+                                <div
+                                    class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 text-white shadow-inner">
+                                    <iconify-icon icon="solar:chart-square-linear"
+                                        class="text-2xl text-blue-400"></iconify-icon>
+                                </div>
+                                <h3 class="text-2xl font-medium text-white mb-2 tracking-tight">Real-time Insights</h3>
+                                <p class="text-sm text-neutral-400 max-w-sm leading-relaxed">Monitor your application
+                                    performance with granular precision. Latency, error rates, and throughput at a
+                                    glance.</p>
+                            </div>
+                            <!-- Static Graph Viz -->
+                            <div class="mt-8 w-full h-32 relative overflow-hidden" id="insights-graph-container">
+                                <div class="absolute inset-0 top-[60%] border-t border-white/[0.03]"></div>
+                                <div class="absolute inset-0 top-[90%] border-t border-white/[0.03]"></div>
+
+                                <svg class="w-full h-full overflow-visible" preserveAspectRatio="none"
+                                    viewBox="0 0 800 120">
+                                    <defs>
+                                        <linearGradient id="blue-gradient-stroke" x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" style="stop-color:#172554; stop-opacity:0.4;"></stop>
+                                            <stop offset="40%" style="stop-color:#1e40af; stop-opacity:0.8;"></stop>
+                                            <stop offset="80%" style="stop-color:#3b82f6; stop-opacity:1;"></stop>
+                                            <stop offset="100%" style="stop-color:#60a5fa; stop-opacity:1;"></stop>
+                                        </linearGradient>
+                                    </defs>
+
+                                    <!-- Draw Path -->
+                                    <path id="insights-graph-path" class="draw-path"
+                                        d="M-10,120 C100,115 220,10 400,10 C580,10 650,90 810,70" fill="none"
+                                        stroke="url(#blue-gradient-stroke)" stroke-width="3" stroke-linecap="round"
+                                        vector-effect="non-scaling-stroke"></path>
+                                </svg>
+
+                                <!-- Pulsating Dot Overlay -->
+                                <div class="absolute left-[90.4%] top-[59.5%] -translate-x-1/2 -translate-y-1/2">
+                                    <span class="relative flex h-4 w-4">
+                                        <span
+                                            class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                                        <span
+                                            class="relative inline-flex rounded-full h-4 w-4 bg-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.8)]"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Feature 2: Security -->
+                    <div
+                        class="group relative rounded-3xl border border-white/5 bg-[#050505]/90 backdrop-blur-md overflow-hidden hover:border-white/10 transition-colors duration-500 shadow-2xl">
+                        <div
+                            class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(59,130,246,0.1),transparent_50%)]">
+                        </div>
+                        <div class="p-10 h-full flex flex-col">
+                            <div
+                                class="w-12 h-12 rounded-2xl bg-[#0a0a0a] border-2 border-blue-500/30 flex items-center justify-center mb-6 text-white shadow-[0_0_15px_rgba(59,130,246,0.15),inset_0_1px_1px_rgba(255,255,255,0.05)]">
+                                <iconify-icon icon="solar:shield-check-linear"
+                                    class="text-2xl text-blue-400"></iconify-icon>
+                            </div>
+                            <h3 class="text-2xl font-medium text-white mb-2 tracking-tight">Zero Trust</h3>
+                            <p class="text-sm text-neutral-400 mb-8 leading-relaxed">Enterprise-grade security by
+                                default. SOC2 Type II compliant.</p>
+                            <div class="mt-auto space-y-3">
+                                <div
+                                    class="flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/5 backdrop-blur-sm">
+                                    <iconify-icon icon="solar:check-circle-linear"
+                                        class="text-lg text-blue-500"></iconify-icon>
+                                    <span class="text-sm text-neutral-300">End-to-end Encryption</span>
+                                </div>
+                                <div
+                                    class="flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/5 backdrop-blur-sm opacity-60">
+                                    <iconify-icon icon="solar:check-circle-linear"
+                                        class="text-lg text-neutral-500"></iconify-icon>
+                                    <span class="text-sm text-neutral-300">DDoS Protection</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Feature 3: Global Edge -->
+                    <div
+                        class="group relative rounded-3xl border border-white/5 bg-[#050505]/90 backdrop-blur-md overflow-hidden hover:border-white/10 transition-colors duration-500 shadow-2xl">
+                        <div class="p-10 h-full flex flex-col">
+                            <div
+                                class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 text-white shadow-inner">
+                                <iconify-icon icon="solar:global-linear" class="text-2xl text-blue-400"></iconify-icon>
+                            </div>
+                            <h3 class="text-2xl font-medium text-white mb-2 tracking-tight">Global Edge</h3>
+                            <p class="text-sm text-neutral-400 mb-6 leading-relaxed">Deploy to 35+ regions in seconds.
+                                Minimal latency worldwide.</p>
+                            <div
+                                class="mt-auto relative w-full h-24 rounded-lg border border-white/5 bg-black/50 overflow-hidden flex items-center justify-center">
+                                <div
+                                    class="absolute w-[180%] h-[180%] bg-[conic-gradient(from_0deg,transparent_0_300deg,#3b82f6_360deg)] opacity-20 animate-[spin_5s_linear_infinite]">
+                                </div>
+                                <div class="relative z-10 flex gap-4 text-xs font-mono text-blue-400">
+                                    <span class="bg-blue-500/10 px-2 py-1 rounded border border-blue-500/20">iad1</span>
+                                    <span class="bg-blue-500/10 px-2 py-1 rounded border border-blue-500/20">fra1</span>
+                                    <span class="bg-blue-500/10 px-2 py-1 rounded border border-blue-500/20">hnd1</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Feature 4: Code (FIXED TYPEWRITER) -->
+                    <div
+                        class="md:col-span-2 group relative rounded-3xl border border-white/5 bg-[#050505]/90 backdrop-blur-md overflow-hidden hover:border-white/10 transition-colors duration-500 shadow-2xl">
+                        <div class="p-10 h-full flex flex-col md:flex-row gap-10 items-start relative z-10">
+                            <div class="flex-1">
+                                <div
+                                    class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 text-white shadow-inner">
+                                    <iconify-icon icon="solar:code-square-linear"
+                                        class="text-2xl text-blue-400"></iconify-icon>
+                                </div>
+                                <h3 class="text-2xl font-medium text-white mb-2 tracking-tight">Infrastructure as Code
+                                </h3>
+                                <p class="text-sm text-neutral-400 mb-8 leading-relaxed">Define your entire stack in
+                                    TypeScript. Type-safe, version controlled, and reproducible.</p>
+                                <a href="#"
+                                    class="inline-flex items-center gap-2 text-sm text-white font-medium hover:text-blue-400 transition-colors">
+                                    Read Documentation <iconify-icon icon="solar:arrow-right-up-linear"
+                                        class="text-lg"></iconify-icon>
+                                </a>
+                            </div>
+                            <div class="flex-1 w-full relative">
+                                <div
+                                    class="absolute -inset-1 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-700">
+                                </div>
+                                <div
+                                    class="relative rounded-xl border border-white/10 bg-black p-5 font-mono text-xs overflow-hidden shadow-2xl h-full min-h-[220px]">
+                                    <div class="flex gap-2 mb-4 opacity-30">
+                                        <div class="w-3 h-3 rounded-full bg-white"></div>
+                                        <div class="w-3 h-3 rounded-full bg-white"></div>
+                                        <div class="w-3 h-3 rounded-full bg-white"></div>
+                                    </div>
+                                    <!-- Code Container -->
+                                    <div id="code-block-content" class="text-neutral-400 leading-6 whitespace-pre">
+                                    </div>
+                                    <span
+                                        class="inline-block w-2 h-4 bg-blue-500 align-middle cursor-blink ml-1"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Feature 5: DDoS -->
+                    <div
+                        class="group relative rounded-3xl border border-white/5 bg-[#050505]/90 backdrop-blur-md overflow-hidden hover:border-white/10 transition-colors duration-500 shadow-2xl flex flex-col">
+                        <div
+                            class="absolute inset-0 bg-[radial-gradient(circle_at_bottom,rgba(16,185,129,0.05),transparent_60%)]">
+                        </div>
+                        <div class="p-10 relative z-10 flex-1 flex flex-col">
+                            <div
+                                class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-6 text-white shadow-inner">
+                                <iconify-icon icon="solar:shield-check-linear"
+                                    class="text-2xl text-emerald-400"></iconify-icon>
+                            </div>
+                            <h3 class="text-2xl font-medium text-white mb-2 tracking-tight">DDoS Protection</h3>
+                            <p class="text-sm text-neutral-400 leading-relaxed max-w-[90%]">Enterprise-grade mitigation
+                                included on every plan. We stop attacks before they reach you.</p>
+                            <div class="mt-auto pt-10 flex items-center justify-center relative h-32 w-full">
+                                <div class="absolute w-40 h-40 border border-emerald-500/10 rounded-full"></div>
+                                <div class="absolute w-28 h-28 border border-emerald-500/20 rounded-full"></div>
+                                <div class="absolute w-28 h-28 rounded-full animate-[spin_4s_linear_infinite]">
+                                    <div
+                                        class="w-2 h-2 bg-red-500 rounded-full shadow-[0_0_8px_#ef4444] absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1">
+                                    </div>
+                                </div>
+                                <div
+                                    class="relative z-10 flex items-center justify-center w-16 h-16 rounded-full bg-emerald-950/30 border border-emerald-500/30 backdrop-blur-sm text-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.1)]">
+                                    <iconify-icon icon="solar:lock-password-linear" class="text-xl"></iconify-icon>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Feature 6: Real-time Observability (Dynamic Logs) -->
+                    <div
+                        class="md:col-span-2 group relative rounded-3xl border border-white/5 bg-[#050505]/90 backdrop-blur-md overflow-hidden hover:border-white/10 transition-colors duration-500 shadow-2xl flex flex-col md:flex-row items-stretch">
+                        <div
+                            class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(167,139,250,0.05),transparent_50%)]">
+                        </div>
+                        <div class="p-10 relative z-10 flex-1">
+                            <div
+                                class="w-12 h-12 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center mb-6 text-white shadow-inner">
+                                <iconify-icon icon="solar:chart-2-linear"
+                                    class="text-2xl text-violet-400"></iconify-icon>
+                            </div>
+                            <h3 class="text-2xl font-medium text-white mb-2 tracking-tight">Real-time Observability</h3>
+                            <p class="text-sm text-neutral-400 leading-relaxed mb-6 max-w-sm">Detailed logs, usage
+                                metrics, and performance insights available instantly.</p>
+                            <a href="#"
+                                class="inline-flex items-center gap-2 text-sm text-white font-medium hover:text-blue-400 transition-colors">
+                                Read Documentation <iconify-icon icon="solar:arrow-right-up-linear"
+                                    class="text-lg"></iconify-icon>
+                            </a>
+                        </div>
+                        <!-- Dynamic Log Container -->
+                        <div
+                            class="w-full md:w-1/2 h-full bg-[#0A0A0A] border-t md:border-t-0 md:border-l border-white/5 p-6 font-mono text-xs flex flex-col justify-center">
+                            <div id="logs-container" class="space-y-3 opacity-90">
+                                <!-- Logs injected via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pricing/CTA -->
+        <section id="pricing" class="py-24 relative border-t border-white/5 backdrop-blur-sm bg-black/40">
+            <div class="max-w-5xl mx-auto px-6">
+                <div class="text-center mb-16">
+                    <h2 class="text-3xl md:text-5xl font-semibold text-white tracking-tighter mb-6">Simple, transparent
+                        pricing</h2>
+                    <p class="text-neutral-400 text-lg">Start for free, scale as you grow.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Hobby -->
+                    <div
+                        class="p-8 rounded-2xl border border-white/5 bg-white/[0.02] backdrop-blur-sm hover:bg-white/[0.04] transition duration-300 shadow-xl">
+                        <h3 class="text-white font-medium text-lg">Hobby</h3>
+                        <div class="text-4xl font-semibold text-white mt-4 mb-2">$20</div>
+                        <p class="text-xs text-neutral-500 mb-8">For personal projects.</p>
+                        <ul class="space-y-4 mb-8">
+                            <li class="flex items-center gap-3 text-sm text-neutral-400"><iconify-icon
+                                    icon="solar:check-circle-linear" class="text-lg text-white"></iconify-icon> 1
+                                Projects</li>
+                            <li class="flex items-center gap-3 text-sm text-neutral-400"><iconify-icon
+                                    icon="solar:check-circle-linear" class="text-lg text-white"></iconify-icon>
+                                Community Support</li>
+                            <li class="flex items-center gap-3 text-sm text-neutral-400"><iconify-icon
+                                    icon="solar:check-circle-linear" class="text-lg text-white"></iconify-icon> 1 Mobile
+                                App</li>
+                        </ul>
+                        <button
+                            class="w-full py-2.5 rounded-lg border border-white/10 text-white text-sm hover:bg-white/10 transition">Get
+                            Started</button>
+                    </div>
+                    <!-- Pro -->
+                    <div
+                        class="relative p-8 rounded-2xl border border-blue-500/30 bg-blue-900/10 backdrop-blur-md shadow-[0_0_50px_rgba(59,130,246,0.1)]">
+                        <div class="absolute top-0 right-0 p-4"><span
+                                class="bg-blue-500/20 text-blue-300 text-[10px] font-bold px-2 py-1 rounded border border-blue-500/30 uppercase tracking-wide">Popular</span>
+                        </div>
+                        <h3 class="text-white font-medium text-lg">Pro</h3>
+                        <div class="text-4xl font-semibold text-white mt-4 mb-2">$29</div>
+                        <p class="text-xs text-blue-200/50 mb-8">For serious developers and teams.</p>
+                        <ul class="space-y-4 mb-8">
+                            <li class="flex items-center gap-3 text-sm text-white"><iconify-icon
+                                    icon="solar:check-circle-linear" class="text-lg text-blue-400"></iconify-icon>
+                                Unlimited Projects</li>
+                            <li class="flex items-center gap-3 text-sm text-white"><iconify-icon
+                                    icon="solar:check-circle-linear" class="text-lg text-blue-400"></iconify-icon>
+                                Priority Support</li>
+                            <li class="flex items-center gap-3 text-sm text-white"><iconify-icon
+                                    icon="solar:check-circle-linear" class="text-lg text-blue-400"></iconify-icon>
+                                Advanced Analytics</li>
+                        </ul>
+                        <button
+                            class="w-full py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-500 transition shadow-[0_0_20px_rgba(37,99,235,0.3)]">Start
+                            with Pro</button>
+                    </div>
+                    <!-- Enterprise -->
+                    <div
+                        class="p-8 rounded-2xl border border-white/5 bg-white/[0.02] backdrop-blur-sm hover:bg-white/[0.04] transition duration-300 shadow-xl">
+                        <h3 class="text-white font-medium text-lg">Enterprise</h3>
+                        <div class="text-4xl font-semibold text-white mt-4 mb-2">Custom</div>
+                        <p class="text-xs text-neutral-500 mb-8">For large scale organizations.</p>
+                        <ul class="space-y-4 mb-8">
+                            <li class="flex items-center gap-3 text-sm text-neutral-400"><iconify-icon
+                                    icon="solar:check-circle-linear" class="text-lg text-white"></iconify-icon> SSO
+                                &amp; SAML</li>
+                            <li class="flex items-center gap-3 text-sm text-neutral-400"><iconify-icon
+                                    icon="solar:check-circle-linear" class="text-lg text-white"></iconify-icon>
+                                Dedicated Infra</li>
+                            <li class="flex items-center gap-3 text-sm text-neutral-400"><iconify-icon
+                                    icon="solar:check-circle-linear" class="text-lg text-white"></iconify-icon> SLA
+                                Guarantee</li>
+                        </ul>
+                        <button
+                            class="w-full py-2.5 rounded-lg border border-white/10 text-white text-sm hover:bg-white/10 transition">Contact
+                            Sales</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="border-t border-white/5 bg-black/80 backdrop-blur-xl py-16 z-10 relative">
+            <div class="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-10">
+                <div class="col-span-2 md:col-span-1 pr-8">
+                    <a href="#"
+                        class="text-white font-medium text-lg tracking-tight flex items-center gap-2 -mt-6 -mb-4">
+                        <img src="logo.png" alt="Preveia Logo" class="w-20 h-20 object-contain">
+                    </a>
+                    <p class="text-sm text-neutral-500 mb-6 leading-relaxed max-w-xs">Everything you need to run your
+                        organisation smoothly. Preveia unifies your entire production lifecycle into a single, cohesive
+                        interface.</p>
+                    <div class="flex gap-4">
+                        <a href="#" class="text-neutral-500 hover:text-white transition-colors"
+                            aria-label="Twitter"><iconify-icon icon="ri:twitter-x-fill"
+                                class="text-lg"></iconify-icon></a>
+                        <a href="#" class="text-neutral-500 hover:text-white transition-colors"
+                            aria-label="GitHub"><iconify-icon icon="ri:github-fill" class="text-lg"></iconify-icon></a>
+                        <a href="#" class="text-neutral-500 hover:text-white transition-colors"
+                            aria-label="Discord"><iconify-icon icon="ri:discord-fill"
+                                class="text-lg"></iconify-icon></a>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-white font-medium mb-4 text-sm">Product</h3>
+                    <ul class="space-y-3 text-sm text-neutral-500">
+                        <li><a href="#" class="hover:text-blue-400 transition-colors">Features</a></li>
+                        <li><a href="#" class="hover:text-blue-400 transition-colors">Integrations</a></li>
+                        <li><a href="#" class="hover:text-blue-400 transition-colors">Pricing</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-white font-medium mb-4 text-sm">Company</h3>
+                    <ul class="space-y-3 text-sm text-neutral-500">
+                        <li><a href="#" class="hover:text-blue-400 transition-colors">About Us</a></li>
+                        <li><a href="#" class="hover:text-blue-400 transition-colors">Careers</a><span
+                                class="ml-1 text-[10px] px-1.5 py-0.5 rounded border border-blue-500/30 bg-blue-500/10 text-blue-400 font-medium">Hiring</span>
+                        </li>
+                        <li><a href="#" class="hover:text-blue-400 transition-colors">Blog</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-white font-medium mb-4 text-sm">Legal</h3>
+                    <ul class="space-y-3 text-sm text-neutral-500">
+                        <li><a href="#" class="hover:text-blue-400 transition-colors">Privacy Policy</a></li>
+                        <li><a href="#" class="hover:text-blue-400 transition-colors">Terms of Service</a></li>
+                        <li><a href="#" class="hover:text-blue-400 transition-colors">Cookie Policy</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div
+                class="max-w-7xl mx-auto px-6 mt-16 pt-8 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-4">
+                <p class="text-xs text-neutral-600">© 2024 Preveia Inc. All rights reserved.</p>
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/5 bg-white/[0.02]">
+                    <span class="relative flex h-2 w-2">
+                        <span
+                            class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                    </span>
+                    <span class="text-[10px] font-mono text-neutral-400 uppercase tracking-wider">Systems Normal</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- MAIN LOGIC SCRIPTS -->
+    <script>
+        // --- 1. Canvas Background Logic ---
+        const canvas = document.getElementById('dotsCanvas');
+        if (canvas) {
+            const ctx = canvas.getContext('2d');
+            const leftContainer = document.getElementById('left-container');
+            let width, height, dots = [], mouse = { x: -1000, y: -1000 };
+            const DOT_COLOR = 'rgba(37, 99, 235, 0.6)';
+            const DOT_SIZE = 1.5;
+            const GRID_SPACING = 20;
+
+            class Dot {
+                constructor(x, y) {
+                    this.x = this.baseX = x;
+                    this.y = this.baseY = y;
+                    this.density = (Math.random() * 30) + 1;
+                }
+                draw() {
+                    ctx.fillStyle = DOT_COLOR;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, DOT_SIZE, 0, Math.PI * 2);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                update() {
+                    let dx = mouse.x - this.x;
+                    let dy = mouse.y - this.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance < 120) {
+                        let force = (120 - distance) / 120;
+                        this.x -= (dx / distance) * force * this.density * 8;
+                        this.y -= (dy / distance) * force * this.density * 8;
+                    } else {
+                        if (this.x !== this.baseX) this.x -= (this.x - this.baseX) / 10;
+                        if (this.y !== this.baseY) this.y -= (this.y - this.baseY) / 10;
+                    }
+                }
+            }
+            function initDots() {
+                dots = [];
+                if (!leftContainer) return;
+                width = leftContainer.clientWidth;
+                height = leftContainer.clientHeight;
+                canvas.width = width;
+                canvas.height = height;
+                for (let y = 0; y < height; y += GRID_SPACING) {
+                    for (let x = 0; x < width; x += GRID_SPACING) dots.push(new Dot(x, y));
+                }
+            }
+            function animateDots() {
+                ctx.clearRect(0, 0, width, height);
+                dots.forEach(dot => { dot.update(); dot.draw(); });
+                requestAnimationFrame(animateDots);
+            }
+            initDots(); animateDots();
+            window.addEventListener('resize', initDots);
+
+            // Mouse Listeners
+            window.addEventListener('mousemove', (e) => {
+                if (!leftContainer) return;
+                const leftRect = leftContainer.getBoundingClientRect();
+                if (e.clientX < leftRect.width) {
+                    mouse.x = e.clientX - leftRect.left;
+                    mouse.y = e.clientY - leftRect.top;
+                } else { mouse.x = -1000; mouse.y = -1000; }
+
+                const rightContainer = document.getElementById('right-container');
+                const rightLight = document.getElementById('right-light');
+                if (rightContainer && rightLight) {
+                    const rightRect = rightContainer.getBoundingClientRect();
+                    if (e.clientX >= rightRect.left) {
+                        rightLight.style.setProperty('--x', `${e.clientX - rightRect.left}px`);
+                        rightLight.style.setProperty('--y', `${e.clientY - rightRect.top}px`);
+                        rightLight.style.opacity = '1';
+                    } else { rightLight.style.opacity = '0'; }
+                }
+            });
+        }
+
+        // --- 2. Dashboard Analytics ---
+        function updateDashboardStats() {
+            const reqBase = 4291000;
+            const reqNow = reqBase + Math.floor(Math.random() * 9000);
+            const reqEl = document.getElementById('stats-requests');
+            if (reqEl) reqEl.textContent = new Intl.NumberFormat().format(reqNow);
+
+            const lat = 20 + Math.floor(Math.random() * 10);
+            const latEl = document.getElementById('stats-latency');
+            if (latEl) latEl.textContent = lat + 'ms';
+
+            const succ = (99.98 + (Math.random() * 0.019)).toFixed(4);
+            const succEl = document.getElementById('stats-success');
+            if (succEl) succEl.textContent = succ + '%';
+
+            // Dashboard Graph Update
+            const points = [];
+            for (let i = 0; i <= 11; i++) points.push(60 + Math.random() * 30 - 15);
+            let d = `M0,${points[0]}`;
+            let dFill = `M0,100 L0,${points[0]}`;
+            for (let i = 1; i < points.length; i++) {
+                const x = i * 10;
+                const prevX = (i - 1) * 10;
+                const cp1x = prevX + 5;
+                const cp2x = x - 5;
+                d += ` C${cp1x},${points[i - 1]} ${cp2x},${points[i]} ${x},${points[i]}`;
+                dFill += ` C${cp1x},${points[i - 1]} ${cp2x},${points[i]} ${x},${points[i]}`;
+            }
+            dFill += ` V100 Z`;
+
+            const line = document.getElementById('dashboard-graph-line');
+            const fill = document.getElementById('dashboard-graph-fill');
+            if (line) line.setAttribute('d', d);
+            if (fill) fill.setAttribute('d', dFill);
+        }
+        setInterval(updateDashboardStats, 100);
+
+        // --- 3. Insights Graph Activation ---
+        const insightsObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const path = document.getElementById('insights-graph-path');
+                    if (path) path.classList.add('active');
+                    insightsObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.3 });
+        const insightsCard = document.getElementById('insights-card');
+        if (insightsCard) insightsObserver.observe(insightsCard);
+
+        // --- 4. ROBUST CODE TYPEWRITER LOGIC ---
+        // Uses structured data to prevent HTML parsing errors on local environments
+        const codeElement = document.getElementById('code-block-content');
+        const codeLines = [
+            [
+                { text: 'import', class: 'text-pink-400' },
+                { text: ' { App, Stack } ', class: 'text-neutral-100' },
+                { text: 'from', class: 'text-pink-400' },
+                { text: " '@preveia/sdk'", class: 'text-green-400' },
+                { text: ';', class: 'text-neutral-500' }
+            ],
+            [], // Empty line
+            [
+                { text: 'class', class: 'text-blue-400' },
+                { text: ' Production ', class: 'text-yellow-200' },
+                { text: 'extends', class: 'text-blue-400' },
+                { text: ' Stack {', class: 'text-neutral-100' }
+            ],
+            [
+                { text: '  constructor', class: 'text-blue-400' },
+                { text: '(app, id) {', class: 'text-neutral-100' }
+            ],
+            [
+                { text: '    super', class: 'text-blue-400' },
+                { text: '(app, id);', class: 'text-neutral-100' }
+            ],
+            [
+                { text: '    new', class: 'text-blue-400' },
+                { text: ' Service(', class: 'text-neutral-100' },
+                { text: 'this', class: 'text-blue-400' },
+                { text: ", 'API', {", class: 'text-neutral-100' }
+            ],
+            [
+                { text: '      image: ', class: 'text-neutral-300' },
+                { text: "'preveia/node:20'", class: 'text-green-400' },
+                { text: ',', class: 'text-neutral-500' }
+            ],
+            [
+                { text: '      replicas: ', class: 'text-neutral-300' },
+                { text: '12', class: 'text-orange-400' },
+                { text: ',', class: 'text-neutral-500' }
+            ],
+            [
+                { text: '      region: ', class: 'text-neutral-300' },
+                { text: "'global'", class: 'text-green-400' },
+                { text: '', class: 'text-neutral-100' }
+            ],
+            [
+                { text: '    });', class: 'text-neutral-100' }
+            ],
+            [
+                { text: '  }', class: 'text-neutral-100' }
+            ],
+            [
+                { text: '}', class: 'text-neutral-100' }
+            ]
+        ];
+
+        let lineIndex = 0;
+        let segmentIndex = 0;
+        let charIndex = 0;
+        let isTyping = false;
+
+        function typeCode() {
+            if (!codeElement) return;
+
+            // Reset logic
+            if (lineIndex >= codeLines.length) {
+                setTimeout(() => {
+                    codeElement.innerHTML = '';
+                    lineIndex = 0;
+                    segmentIndex = 0;
+                    charIndex = 0;
+                    typeCode();
+                }, 5000);
+                return;
+            }
+
+            // Create line container if needed
+            let lineContainer = codeElement.children[lineIndex];
+            if (!lineContainer) {
+                lineContainer = document.createElement('div');
+                // preserve height for empty lines
+                if (codeLines[lineIndex].length === 0) lineContainer.innerHTML = '&nbsp;';
+                codeElement.appendChild(lineContainer);
+            }
+
+            // Handle empty lines immediately
+            if (codeLines[lineIndex].length === 0) {
+                lineIndex++;
+                segmentIndex = 0;
+                charIndex = 0;
+                setTimeout(typeCode, 50);
+                return;
+            }
+
+            const currentLineSegments = codeLines[lineIndex];
+            const currentSegment = currentLineSegments[segmentIndex];
+
+            // Create span for current segment if needed
+            let span = lineContainer.children[segmentIndex];
+            if (!span) {
+                span = document.createElement('span');
+                if (currentSegment.class) span.className = currentSegment.class;
+                lineContainer.appendChild(span);
+            }
+
+            // Append character
+            if (charIndex < currentSegment.text.length) {
+                span.textContent += currentSegment.text[charIndex];
+                charIndex++;
+                setTimeout(typeCode, 20 + Math.random() * 30);
+            } else {
+                // Move to next segment
+                segmentIndex++;
+                charIndex = 0;
+                if (segmentIndex >= currentLineSegments.length) {
+                    // Move to next line
+                    lineIndex++;
+                    segmentIndex = 0;
+                    setTimeout(typeCode, 100);
+                } else {
+                    typeCode();
+                }
+            }
+        }
+
+        const codeObserver = new IntersectionObserver((entries) => {
+            if (entries[0].isIntersecting && !isTyping) {
+                isTyping = true;
+                typeCode();
+            }
+        }, { threshold: 0.1 });
+        if (codeElement) codeObserver.observe(codeElement);
+
+
+        // --- 5. Real-time Observability Logs ---
+        const logContainer = document.getElementById('logs-container');
+        const methods = ['GET', 'POST', 'PUT', 'DELETE'];
+        const paths = ['/api/users', '/auth/login', '/v1/products', '/data/sync', '/api/geo'];
+        const regions = ['sfo1', 'iad1', 'fra1', 'hnd1', 'lhr1', 'sin1'];
+
+        function addLogEntry() {
+            if (!logContainer) return;
+            const method = methods[Math.floor(Math.random() * methods.length)];
+            const path = paths[Math.floor(Math.random() * paths.length)];
+            const status = Math.random() > 0.1 ? '200 OK' : (Math.random() > 0.5 ? '401 Unauthorized' : '500 Error');
+            const statusColor = status.startsWith('2') ? 'text-green-400' : (status.startsWith('5') ? 'text-red-400' : 'text-yellow-400');
+            const latency = Math.floor(Math.random() * 80) + 10 + 'ms';
+            const region = regions[Math.floor(Math.random() * regions.length)];
+
+            const logHTML = `
+                <div class="fade-enter border-b border-white/5 pb-2 last:border-0">
+                    <div class="flex justify-between items-center text-neutral-400 mb-1">
+                        <span>${method} <span class="text-white">${path}</span></span>
+                        <span class="${statusColor}">${status}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-y-1 pl-2 text-[10px] opacity-70">
+                        <span class="text-neutral-500">latency <span class="text-purple-400 ml-1">${latency}</span></span>
+                        <span class="text-neutral-500">region <span class="text-blue-400 ml-1">${region}</span></span>
+                    </div>
+                </div>
+            `;
+
+            logContainer.insertAdjacentHTML('afterbegin', logHTML);
+            if (logContainer.children.length > 3) {
+                logContainer.lastElementChild.remove();
+            }
+        }
+        if (logContainer) {
+            addLogEntry(); addLogEntry();
+            setInterval(addLogEntry, 1500);
+        }
+    </script>
+
+
+</body>
+
+</html>
